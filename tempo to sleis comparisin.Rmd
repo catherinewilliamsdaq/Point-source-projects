@@ -1,0 +1,68 @@
+---
+title: "reporting req"
+output: html_document
+date: "2025-09-03"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+summary(cars)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+```{r}
+library(tidyverse)
+library(readxl)
+```
+
+```{r}
+#Pulling in reporting req file and report history, to see what exists in SLEIS, what there status is and what the reporting req is
+
+reporting_req <- read_csv("facility reporting req.csv")
+
+status <- read_csv("ViewReportHistory_20250903_1129.csv")
+
+report_status <- status[order(status$`Reporting Year`, decreasing = TRUE), ] %>%
+  distinct(`Facility Identifier`, .keep_all = TRUE) %>%
+  select(`Facility Identifier`, `Facility Status`) %>%
+  rename(`Facility ID` = `Facility Identifier`) %>%
+  right_join(reporting_req, join_by("Facility ID")) %>% 
+  separate(`Facility Reporting Requirement`, c("Facility Reporting Requirement", "extra"), sep = ' \\(') %>%
+  select(!extra)
+
+
+write.csv(report_status, "sleis report status.csv", row.names = FALSE)
+
+tempo <- read_excel("Elizabeth 2025.09.02 - requirement cross check.xlsx") %>%
+  mutate(`Facility Reporting Requirement` = recode(`Facility Reporting Requirement`, 
+                                                   "Ozone Statement" = "Ozone SIP", 
+                                                   "TItle V" = "Title V"))
+
+tempo_sleis <- read_excel("Elizabeth 2025.09.02 - requirement cross check.xlsx") %>%
+  mutate(`Facility Reporting Requirement` = recode(`Facility Reporting Requirement`, 
+                                                   "Ozone Statement" = "Ozone SIP", 
+                                                   "TItle V" = "Title V")) %>%
+  anti_join(report_status, join_by("Facility ID", "Facility Reporting Requirement"))
+
+sleis_tempo <- anti_join(report_status, tempo, join_by("Facility ID", "Facility Reporting Requirement")) 
+```
+
+
+
